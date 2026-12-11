@@ -1,10 +1,37 @@
-"""Cliente del LLM (dueño: B).
+"""Cliente de Gemini para el asistente de onboarding de Bridge SA.
 
-STUB del día 1: devuelve datos de prueba sin llamar a la API, para que el resto
-del equipo pueda trabajar desde el primer día. Mantened la firma.
+Gestiona la comunicación con la API de Gemini, la generación
+de respuestas en texto y JSON, la medición de latencia,
+el consumo de tokens y la gestión de errores.
 """
+import json
+import os
+import time
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import errors, types
 
 from config import MODEL, TEMPERATURE
+
+_client: genai.Client | None = None
+
+
+def _cliente() -> genai.Client:
+    """Inicializa el cliente de Gemini bajo demanda y lo reutiliza."""
+    global _client
+
+    if _client is None:
+        load_dotenv()
+
+        api_key = os.getenv("GEMINI_API_KEY")
+
+        if not api_key:
+            raise ValueError("No se ha encontrado GEMINI_API_KEY")
+
+        _client = genai.Client(api_key=api_key)
+
+    return _client
 
 
 def llamar_llm(
@@ -14,20 +41,68 @@ def llamar_llm(
     temperature: float = TEMPERATURE,
     json_mode: bool = False,
 ) -> tuple[str, dict]:
-    """Llama al modelo y devuelve (texto, metricas).
+    """Llama a Gemini y devuelve una tupla (texto, metricas).
 
-    metricas: {"elapsed_ms", "prompt_tokens", "output_tokens", "total_tokens"}.
-    Con json_mode=True el texto debe ser un JSON válido.
+    Args:
+        prompt: Texto enviado al modelo.
+        model: Modelo de Gemini utilizado.
+        temperature: Temperatura de generación.
+        json_mode: Solicita una respuesta en formato JSON.
 
-    TODO (B, D2): sustituir el stub por la llamada real a Gemini (google-genai),
-    con la clave cargada desde .env y midiendo latencia y tokens.
+    Returns:
+        Tupla con el texto generado y un diccionario de métricas:
+        elapsed_ms, prompt_tokens, output_tokens y total_tokens.
+
+    Raises:
+        RuntimeError: Si falla la llamada a Gemini.
+        ValueError: Si falta la API Key o la respuesta está vacía.
+        json.JSONDecodeError: Si el JSON recibido no es válido.
     """
-    metricas = {
-        "elapsed_ms": 0,
-        "prompt_tokens": None,
-        "output_tokens": None,
-        "total_tokens": None,
-    }
+
+    config = types.GenerateContentConfig(
+        temperature=temperature
+    )
+
     if json_mode:
-        return "{}", metricas
-    return f"[stub {model}] Respuesta de prueba a un prompt de {len(prompt)} caracteres.", metricas
+        config.response_mime_type = "application/json"
+
+    cliente = _cliente()
+
+    inicio = time.perf_counter()
+
+    try:
+        response = cliente.models.generate_content(
+            model=model,
+            contents=prompt,
+            config=config
+        )
+
+    except errors.APIError as e:
+        raise RuntimeError(
+            f"Error en la API de Gemini (código {e.code})"
+        ) from e
+
+    except Exception as e:
+        raise RuntimeError(
+            "Error inesperado durante la llamada a Gemini."
+        ) from e
+
+    elapsed_ms = (time.perf_counter() - inicio) * 1000
+    usage = response.usage_metadata
+
+    metricas = {
+        "elapsed_ms": elapsed_ms,
+        "prompt_tokens": getattr(usage, "prompt_token_count", None),
+        "output_tokens": getattr(usage, "candidates_token_count", None),
+        "total_tokens": getattr(usage, "total_token_count", None),
+    }
+
+    texto = response.text
+
+    if not texto or not texto.strip():
+        raise ValueError("Gemini no ha devuelto contenido textual.")
+
+    if json_mode:
+        json.loads(texto)
+
+    return texto, metricas
