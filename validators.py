@@ -10,9 +10,14 @@ def validar(mensaje: str) -> list[str]:
 
     TODO (C, D2): vacío, longitud máxima (MAX_INPUT_CHARS) y patrones de inyección.
     """
-    if not (mensaje or "").strip():
-        return ["El mensaje no puede estar vacío."]
-    return []
+    
+    lista_errores = []
+    # Probar vacio
+    if mensaje == "":
+        lista_errores.append("Error por mensaje vacio")
+    return lista_errores
+
+
 
 
 def clasificar(mensaje: str) -> str:
