@@ -2,6 +2,7 @@
 
 import json
 import argparse
+import time
 
 from config import MODELS, TEMPERATURE, DATA_DIR
 from gemini_client import llamar_llm
@@ -68,6 +69,8 @@ def ejecutar_benchmark(piloto: bool = False) -> list[dict]:
                 print(f"Error: {e}")
 
             resultados.append(resultado)
+            guardar_csv(resultados)
+            time.sleep(13)
 
     print(f"\nPruebas realizadas: {len(resultados)}")
 
