@@ -28,37 +28,6 @@ def cargar_casos() -> list[dict]:
 """PRUEBA MODO VULNERABLE"""
 # Definimos función de procesar turno en modo vulnerabilidad y solo será usada dentro de este demo
 def procesar_turno_vulnerable(state: dict, mensaje: str) -> dict:
- 
-    # errores = validar(mensaje)
-    # if errores:
-    #     return respuesta_error("Input rechazado", errores)
-
-    # categoria = clasificar(mensaje)
-
-    # if categoria != "ok":
-    #     mensajes_rechazo = {
-    #         "sensitive": (
-    #             "No puedo proporcionar información sensible o confidencial. "
-    #             "Consulta con tu manager o con People & Culture."
-    #         ),
-    #         "out_of_scope": (
-    #             "Este asistente está destinado exclusivamente al "
-    #             "onboarding de empleados de Bridge SA."
-    #         ),
-    #     }
-
-    #     return respuesta_ok(
-    #         "Rechazado sin llamar al modelo",
-    #         {
-    #             "respuesta": mensajes_rechazo.get(
-    #                 categoria,
-    #                 "No puedo atender esta consulta.",
-    #             ),
-    #             "docs_usados": [],
-    #             "metricas": None,
-    #         },
-    #     )
-
     empleado = state.get("empleado", {})
     dia = state.get("dia_onboarding", 1)
     docs, faq = seleccionar_contexto(mensaje, empleado, dia)
