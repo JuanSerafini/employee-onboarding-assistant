@@ -82,7 +82,14 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
         mensaje=mensaje,
     )
 
-    texto, metricas = llamar_llm(prompt)
+    try:
+        texto, metricas = llamar_llm(prompt)
+
+    except RuntimeError as e:
+        return respuesta_error(
+            "Error al generar la respuesta",
+            [str(e)],
+        )
 
     agregar_turno(state, mensaje, texto)
 

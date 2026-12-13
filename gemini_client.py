@@ -11,8 +11,9 @@ import time
 from dotenv import load_dotenv
 from google import genai
 from google.genai import errors, types
+from httpx2 import TimeoutException
 
-from config import MODEL, TEMPERATURE
+from config import MODEL, TEMPERATURE, TIMEOUT_MS, MAX_ATTEMPTS
 
 _client: genai.Client | None = None
 
@@ -29,7 +30,15 @@ def _cliente() -> genai.Client:
         if not api_key:
             raise ValueError("No se ha encontrado GEMINI_API_KEY")
 
-        _client = genai.Client(api_key=api_key)
+        _client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                timeout=TIMEOUT_MS,
+                retry_options=types.HttpRetryOptions(
+                    attempts=MAX_ATTEMPTS,
+                ),
+            ),
+        )
 
     return _client
 
@@ -74,10 +83,20 @@ def llamar_llm(
         response = cliente.models.generate_content(
             model=model,
             contents=prompt,
-            config=config
+            config=config,
         )
 
+    except TimeoutException as e:
+        raise RuntimeError(
+            f"Tiempo de espera agotado en Gemini ({TIMEOUT_MS / 1000:g} segundos)."
+        ) from e
+
     except errors.APIError as e:
+        if e.code == 504:
+            raise RuntimeError(
+                "Gemini no ha completado la petición dentro del tiempo de espera (504)."
+            ) from e
+
         raise RuntimeError(
             f"Error en la API de Gemini (código {e.code})"
         ) from e
