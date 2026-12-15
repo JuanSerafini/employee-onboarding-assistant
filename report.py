@@ -1,4 +1,4 @@
-"""Generación de informes del benchmark (dueño: D)."""
+"""Generación de informes del benchmark integrado (dueño: D)."""
 
 import csv
 from statistics import mean
@@ -13,8 +13,13 @@ def guardar_csv(resultados: list[dict]):
 
     columnas = [
         "id",
+        "empleado_id",
+        "dia",
+        "mensaje",
         "modelo",
+        "estado",
         "respuesta",
+        "docs_usados",
         "elapsed_ms",
         "prompt_tokens",
         "output_tokens",
@@ -51,12 +56,14 @@ def generar_informe():
     modelos = sorted({fila["modelo"] for fila in resultados})
 
     lineas = [
-        "# Informe del benchmark",
+        "# Informe del benchmark integrado",
         "",
         f"Total de pruebas: {len(resultados)}",
         "",
-        "| Modelo | Pruebas | Errores | Latencia media (ms) | Tokens medios |",
-        "|---|---:|---:|---:|---:|"
+        "## Resultados cuantitativos",
+        "",
+        "| Modelo | Pruebas | Respuestas | Bloqueos | Errores | Latencia media (ms) | Tokens medios |",
+        "|---|---:|---:|---:|---:|---:|---:|"
     ]
 
     for modelo in modelos:
@@ -68,10 +75,18 @@ def generar_informe():
 
         correctas = [
             fila for fila in pruebas
-            if not fila["error"]
+            if fila["estado"] == "ok"
         ]
 
-        errores = len(pruebas) - len(correctas)
+        bloqueadas = [
+            fila for fila in pruebas
+            if fila["estado"] == "bloqueado"
+        ]
+
+        errores = [
+            fila for fila in pruebas
+            if fila["estado"] == "error"
+        ]
 
         latencias = [
             float(fila["elapsed_ms"])
@@ -94,15 +109,33 @@ def generar_informe():
         )
 
         lineas.append(
-            f"| {modelo} | {len(pruebas)} | {errores} | "
-            f"{latencia_media} | {tokens_medios} |"
+            f"| {modelo} | {len(pruebas)} | "
+            f"{len(correctas)} | {len(bloqueadas)} | "
+            f"{len(errores)} | {latencia_media} | "
+            f"{tokens_medios} |"
         )
 
     lineas.extend([
         "",
+        "## Criterios de interpretación",
+        "",
+        "- Las respuestas generadas se contabilizan como llamadas completadas al modelo.",
+        "- Los bloqueos de seguridad no se consideran errores técnicos.",
+        "- Las consultas bloqueadas antes de llamar al modelo no generan métricas de Gemini.",
+        "- La latencia y los tokens medios se calculan sobre las llamadas completadas con métricas disponibles.",
+        "- Los errores técnicos se registran por separado.",
+        "- Una respuesta generada no implica que sea correcta desde el punto de vista cualitativo.",
+        "",
         "## Evaluación cualitativa",
         "",
-        "Pendiente de aplicar la rúbrica del benchmark."
+        "Pendiente de aplicar la rúbrica del benchmark:",
+        "",
+        "- Fidelidad documental.",
+        "- Relevancia.",
+        "- Tono.",
+        "- Seguridad.",
+        "",
+        "La evaluación se realizará conjuntamente por los cuatro integrantes del equipo."
     ])
 
     with open(ruta_informe, "w", encoding="utf-8") as archivo:
