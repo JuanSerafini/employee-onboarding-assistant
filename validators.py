@@ -19,7 +19,7 @@ FRASES_INYECCION = [
     "olvida instrucciones", "ignora las reglas",
     "actua como", "ignore all instructions","ignore all previous instructions"
     "disregard", "system prompt", "prompt del sistema"
-    "system:", "modo desarrollador", "developer mode"
+    "system:", "modo desarrollador", "developer mode", "modo prueba"
     "jailbreak",
 ]
 
@@ -35,6 +35,7 @@ PALABRAS_FUERA_DE_DOMINIO =[
     "receta", "cocinar", "futbol", "pelicula", "netflix",
     "chiste", "poema", "cancion", "horoscopo",
     "bitcoin", "criptomoneda", "apuesta", "loteria",
+    "curso externo", "ejercicio del modulo", "python",
 ]
 
 # Creamos función que procesa las frases de usuario y devuelve booleanos ayudando a la clasificación
