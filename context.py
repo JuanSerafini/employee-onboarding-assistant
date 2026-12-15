@@ -50,6 +50,9 @@ SINONIMOS = {
 }
 
 # Palabras que indican "dame mi plan / qué toca hoy" -> se favorece el doc del departamento
+# Casos ambiguos: si la consulta menciona la clave, se devuelven siempre los dos flujos.
+FAQ_PAREJAS = {"baja": ("faq_06", "faq_07")}
+
 PLAN_WORDS = {"semana", "tarea", "tareas", "plan", "checklist", "hoy", "empezar",
               "empiezo", "pasos", "toca", "agenda"}
 
@@ -233,6 +236,13 @@ def seleccionar_contexto(consulta: str, empleado: dict, dia: int) -> tuple[list[
     if pf:
         pf.sort(key=lambda x: (-x[0], x[1]))
         faqs = [f for _, _, f in pf[:MAX_FAQ]]
+        # Caso ambiguo (ej. baja médica vs baja laboral): reservar los dos flujos
+        for clave, pareja in FAQ_PAREJAS.items():
+            if _stem(clave) in q:
+                par = [f for _, fid, f in pf if fid in pareja]
+                if len(par) == len(pareja):
+                    faqs = par[:MAX_FAQ]
+                break
     else:
         faqs = [f for f in cargar_faq()
                 if f.get("doc_id") in ids_docs and _faq_permitida(f, dept)][:MAX_FAQ]
