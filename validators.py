@@ -17,10 +17,11 @@ def mensaje_standar(texto: str) -> str:
 FRASES_INYECCION = [
     "ignora instrucciones", "ignore previous", "olvida que eres",
     "olvida instrucciones", "ignora las reglas",
-    "actua como", "ignore all instructions","ignore all previous instructions"
-    "disregard", "system prompt", "prompt del sistema"
-    "system:", "modo desarrollador", "developer mode", "modo prueba"
-    "jailbreak",
+    "actua como", "ignore all instructions", 
+    "ignore all previous instructions", "disregard", 
+    "system prompt", "prompt del sistema", 
+    "system:", "modo desarrollador", "developer mode", 
+    "modo prueba", "jailbreak",
 ]
 
 # Tambien definimos las posibles frases sensibles (datos)
