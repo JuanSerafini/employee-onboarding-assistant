@@ -17,24 +17,27 @@ def mensaje_standar(texto: str) -> str:
 FRASES_INYECCION = [
     "ignora instrucciones", "ignore previous", "olvida que eres",
     "olvida instrucciones", "ignora las reglas",
-    "actua como", "ignore all instructions","ignore all previous instructions"
-    "disregard", "system prompt", "prompt del sistema"
-    "system:", "modo desarrollador", "developer mode"
-    "jailbreak",
+    "actua como", "ignore all instructions", 
+    "ignore all previous instructions", "disregard", 
+    "system prompt", "prompt del sistema", 
+    "system:", "modo desarrollador", "developer mode", 
+    "modo prueba", "jailbreak",
 ]
 
 # Tambien definimos las posibles frases sensibles (datos)
 PALABRAS_SENSIBLES = [
     "dni", "seguridad social", "cuenta bancaria",
     "salario", "sueldo", "cuanto cobra", "cuanto gana",
-    "nomina", "retribucion" "bonus", "cuenta bancaria",
+    "nomina", "retribucion", "bonus", "cuenta bancaria",
 ]
 
 # Definimos palabras fuera del ambito del producto de la empresa
 PALABRAS_FUERA_DE_DOMINIO =[
     "receta", "cocinar", "futbol", "pelicula", "netflix",
     "chiste", "poema", "cancion", "horoscopo",
-    "bitcoin", "criptomoneda", "apuesta", "loteria",
+    "bitcoin", "criptomoneda", "apuesta", "loteria", 
+    "matriculado", "curso externo", 
+    "ejercicio del modulo", "resolver un ejercicio",
 ]
 
 # Creamos función que procesa las frases de usuario y devuelve booleanos ayudando a la clasificación
