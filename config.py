@@ -2,15 +2,13 @@
 
 from pathlib import Path
 
-MODEL = "gemini-3.6-flash"
+MODEL = "gemini-3.5-flash-lite"
 MODELS = [
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
 ]
 
 TEMPERATURE = 0.2
-TIMEOUT_MS = 30_000
-MAX_ATTEMPTS = 1
 MAX_INPUT_CHARS = 2_000
 MAX_DOCS = 3
 MAX_FAQ = 2

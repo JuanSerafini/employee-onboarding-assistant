@@ -3,15 +3,17 @@
 Coordina la validación de entradas, la selección de contexto,
 la construcción de prompts y la comunicación con Gemini.
 
-Gestiona los turnos de conversación y la actualización
+Gestiona los turnos de conversación, la generación de checklists,
+la validación de respuestas estructuradas y la actualización
 del estado del asistente.
-
-La generación del checklist permanece provisionalmente como stub.
 """
 
-from context import seleccionar_contexto
+import json
+
+from config import MODEL
+from context import cargar_docs, seleccionar_contexto
 from gemini_client import llamar_llm
-from prompts import build_chat_prompt
+from prompts import build_chat_prompt, build_checklist_prompt
 from state import agregar_turno, obtener_historial
 from validators import clasificar, validar
 
@@ -24,7 +26,7 @@ def respuesta_error(mensaje: str, errores: list[str]) -> dict:
     return {"status": "error", "mensaje": mensaje, "data": {"errores": errores}}
 
 
-def procesar_turno(state: dict, mensaje: str) -> dict:
+def procesar_turno(state: dict, mensaje: str, *, model: str = MODEL) -> dict:
     """Procesa un turno de conversación del asistente de onboarding.
 
     Valida y clasifica el mensaje antes de llamar al modelo
@@ -83,7 +85,7 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     )
 
     try:
-        texto, metricas = llamar_llm(prompt)
+        texto, metricas = llamar_llm(prompt, model=model)
 
     except RuntimeError as e:
         return respuesta_error(
@@ -99,26 +101,126 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     )
 
 
-def generar_checklist(empleado: dict, dia: int) -> dict:
-    """Genera el checklist JSON del día de onboarding (1–5).
+def _parsear_checklist(
+    texto: str,
+    empleado: dict,
+    dia: int,
+    docs: list[dict],
+) -> dict:
+    """Parsea y valida el checklist generado por el modelo."""
 
-    TODO (B, D4): pedir el JSON al modelo (json_mode=True), parsearlo y validarlo.
-    STUB: checklist fijo con el formato del enunciado.
+    try:
+        checklist = json.loads(texto)
+    except json.JSONDecodeError as e:
+        raise ValueError("El checklist no contiene un JSON válido.") from e
+
+    if not isinstance(checklist, dict):
+        raise ValueError("El checklist debe ser un objeto JSON.")
+
+    claves_obligatorias = {"empleado_id", "dia", "tareas", "mensaje_resumen"}
+
+    claves_faltantes = claves_obligatorias - checklist.keys()
+
+    if claves_faltantes:
+        raise ValueError(
+            f"Faltan claves obligatorias: {', '.join(sorted(claves_faltantes))}"
+        )
+
+    if checklist["empleado_id"] != empleado["id"]:
+        raise ValueError("El ID del empleado no coincide con el solicitado.")
+
+    if type(checklist["dia"]) is not int or checklist["dia"] != dia:
+        raise ValueError("El día de onboarding no coincide con el solicitado.")
+
+    tareas = checklist["tareas"]
+
+    if not isinstance(tareas, list):
+        raise ValueError("Las tareas deben estar en una lista.")
+
+    docs_corporativos = {doc["id"] for doc in cargar_docs()}
+    docs_enviados = {doc["id"] for doc in docs}
+
+    claves_tarea = {"id", "titulo", "completada", "fuente_doc"}
+
+    for tarea in tareas:
+        if not isinstance(tarea, dict):
+            raise ValueError("Cada tarea debe ser un objeto JSON.")
+
+        faltantes_tarea = claves_tarea - tarea.keys()
+
+        if faltantes_tarea:
+            raise ValueError(
+                f"Faltan claves en una tarea: {', '.join(sorted(faltantes_tarea))}"
+            )
+
+        if tarea["completada"] is not False:
+            raise ValueError("Todas las tareas deben estar sin completar.")
+
+        fuente = tarea["fuente_doc"]
+
+        if not isinstance(fuente, str):
+            raise ValueError("La fuente documental debe ser un string.")
+
+        if fuente not in docs_corporativos:
+            raise ValueError(
+                f"La fuente documental {fuente} no existe."
+            )
+
+        if fuente not in docs_enviados:
+            raise ValueError(
+                f"La fuente documental {fuente} no fue enviada al modelo."
+            )
+
+    return checklist
+
+def generar_checklist(empleado: dict, dia: int) -> dict:
+    """Genera y valida el checklist JSON del día de onboarding (1–5).
+
+    Selecciona el contexto relevante del empleado, construye el prompt,
+    solicita una respuesta JSON al modelo y valida su contenido antes
+    de devolver el checklist junto con los documentos y las métricas.
+
+    Si la generación o la validación falla en los casos contemplados,
+    devuelve una respuesta de error con los motivos.
     """
-    checklist = {
-        "empleado_id": empleado.get("id"),
-        "dia": dia,
-        "tareas": [
-            {
-                "id": "t01",
-                "titulo": "[stub] Unirse a los canales obligatorios de Slack",
-                "completada": False,
-                "fuente_doc": "doc_it_02",
-            }
-        ],
-        "mensaje_resumen": "[stub] Checklist de prueba",
-    }
+
+    consulta = (
+        f"Checklist de onboarding del día {dia} "
+        f"para el departamento {empleado['departamento']} "
+        f"y el rol {empleado['rol']}."
+    )
+
+    docs, faq = seleccionar_contexto(consulta, empleado, dia)
+
+    prompt = build_checklist_prompt(
+        empleado=empleado,
+        dia=dia,
+        docs=docs,
+        faq=faq,
+    )
+
+    try:
+        texto, metricas = llamar_llm(prompt, json_mode=True)
+
+        checklist = _parsear_checklist(texto, empleado, dia, docs)
+
+    except json.JSONDecodeError:
+        return respuesta_error(
+            "Checklist inválido",
+            ["El modelo no ha devuelto un JSON válido."],
+        )
+
+    except ValueError as e:
+        return respuesta_error("Checklist inválido", [str(e)])
+
+    except RuntimeError as e:
+        return respuesta_error("Error al generar el checklist", [str(e)])
+
     return respuesta_ok(
-        "Checklist generado (stub)",
-        {"checklist": checklist, "docs_usados": ["doc_it_02"], "metricas": None},
+        "Checklist generado",
+        {
+            "checklist": checklist,
+            "docs_usados": [d["id"] for d in docs],
+            "metricas": metricas,
+        },
     )
