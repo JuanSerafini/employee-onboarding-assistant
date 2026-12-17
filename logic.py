@@ -10,6 +10,7 @@ del estado del asistente.
 
 import json
 
+from config import MODEL
 from context import cargar_docs, seleccionar_contexto
 from gemini_client import llamar_llm
 from prompts import build_chat_prompt, build_checklist_prompt
@@ -25,7 +26,7 @@ def respuesta_error(mensaje: str, errores: list[str]) -> dict:
     return {"status": "error", "mensaje": mensaje, "data": {"errores": errores}}
 
 
-def procesar_turno(state: dict, mensaje: str) -> dict:
+def procesar_turno(state: dict, mensaje: str, *, model: str = MODEL) -> dict:
     """Procesa un turno de conversación del asistente de onboarding.
 
     Valida y clasifica el mensaje antes de llamar al modelo
@@ -84,7 +85,7 @@ def procesar_turno(state: dict, mensaje: str) -> dict:
     )
 
     try:
-        texto, metricas = llamar_llm(prompt)
+        texto, metricas = llamar_llm(prompt, model=model)
 
     except RuntimeError as e:
         return respuesta_error(

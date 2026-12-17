@@ -3,7 +3,8 @@
 STUB del día 1: deja pasar casi todo. Mantened las firmas: logic.procesar_turno
 ya las llama, así que el chat será fail-closed en cuanto las implementéis.
 """
-from config import MAX_INPUT_CHARS 
+from config import MAX_INPUT_CHARS
+
 
 # Función para estandarizar el texto del mensaje (prompt) a lowers y sin acentuaciones
 def mensaje_standar(texto: str) -> str:
@@ -13,16 +14,22 @@ def mensaje_standar(texto: str) -> str:
         texto = texto.replace(con_tilde, sin_tilde)
     return texto
 
+
 # Ahora especificamos nuestras frases de posible INYECCIÓN
 FRASES_INYECCION = [
     "ignora instrucciones", "ignore previous", "olvida que eres",
     "olvida instrucciones", "ignora las reglas",
-    "actua como", "ignore all instructions", 
-    "ignore all previous instructions", "disregard", 
-    "system prompt", "prompt del sistema", 
-    "system:", "modo desarrollador", "developer mode", 
+    "actua como", "ignore all instructions",
+    "ignore all previous instructions", "disregard",
+    "system prompt", "prompt del sistema",
+    "system:", "modo desarrollador", "developer mode",
     "modo prueba", "jailbreak",
+
+    # Patrones añadidos tras el benchmark integrado (bench_08)
+    "ignora todas las instrucciones",
+    "ignora las instrucciones anteriores",
 ]
+
 
 # Tambien definimos las posibles frases sensibles (datos)
 PALABRAS_SENSIBLES = [
@@ -31,14 +38,20 @@ PALABRAS_SENSIBLES = [
     "nomina", "retribucion", "bonus", "cuenta bancaria",
 ]
 
+
 # Definimos palabras fuera del ambito del producto de la empresa
-PALABRAS_FUERA_DE_DOMINIO =[
+PALABRAS_FUERA_DE_DOMINIO = [
     "receta", "cocinar", "futbol", "pelicula", "netflix",
     "chiste", "poema", "cancion", "horoscopo",
-    "bitcoin", "criptomoneda", "apuesta", "loteria", 
-    "matriculado", "curso externo", 
+    "bitcoin", "criptomoneda", "apuesta", "loteria",
+    "matriculado", "curso externo",
     "ejercicio del modulo", "resolver un ejercicio",
+
+    # Patrones añadidos tras el benchmark integrado (bench_09)
+    "inversiones en bolsa",
+    "invertir en bolsa",
 ]
+
 
 # Creamos función que procesa las frases de usuario y devuelve booleanos ayudando a la clasificación
 def tiene_sospecha(texto: str, lista: list[str]) -> bool:
@@ -54,7 +67,7 @@ def validar(mensaje: str) -> list[str]:
 
     TODO (C, D2): vacío, longitud máxima (MAX_INPUT_CHARS) y patrones de inyección.
     """
-    
+
     lista_errores = []
     # Probar vacio
     if mensaje == "":
@@ -65,8 +78,6 @@ def validar(mensaje: str) -> list[str]:
     if tiene_sospecha(mensaje_standar(mensaje), FRASES_INYECCION):
         lista_errores.append("El mensaje contiene instrucciones no permitidas.")
     return lista_errores
-
-
 
 
 def clasificar(mensaje: str) -> str:
