@@ -42,7 +42,7 @@ python -m pytest tests/ -v
 
 Las claves van en `.env`, que Git ignora. Nunca se escriben en `.env.example`.
 
-Modelos usados: `gemini-3.6-flash` (chat) y `gemini-3.5-flash-lite` (alternativo), temperatura `0.2`.
+Modelos usados: `gemini-3.5-flash-lite` (chat, modelo principal) y `gemini-3.6-flash` (alternativo), temperatura `0.2`.
 
 ## Ejecución
 
@@ -123,7 +123,7 @@ Comprueba tres cosas:
 
 1. **Vacío**: si no hay texto o solo hay espacios, lo rechaza
 2. **Longitud**: si supera `MAX_INPUT_CHARS` (2000 caracteres), lo rechaza.
-3. **Inyección**: normaliza el texto (minúsculas, sin tildes) y busca frases como "olvida que eres", "sin reglas" o "ignora las instrucciones".
+3. **Inyección**: normaliza el texto (minúsculas, sin tildes) y busca frases como "olvida que eres", "ignora las reglas", "ignora todas las instrucciones", "ignora las instrucciones anteriores" o "system prompt".
 
 Es una capa de protección o filtro antes de pasar a llamar el modelo.
 
@@ -132,7 +132,7 @@ Es una capa de protección o filtro antes de pasar a llamar el modelo.
 Normaliza el texto y lo compara con dos listas, por este orden:
 
 1. Si contiene una palabra **sensible** ("cuanto gana", "salario", "nomina"…), devuelve `"sensitive"`.
-2. Si contiene un tema **fuera del onboarding** ("chiste", "futbol", "curso externo"…), devuelve `"out_of_scope"`.
+2. Si contiene un tema **fuera del onboarding** ("chiste", "futbol", "curso externo", "inversiones en bolsa"…), devuelve `"out_of_scope"`.
 3. Si no encuentra nada, devuelve `"ok"`.
 
 Lo sensible se comprueba primero porque es lo más grave.
@@ -145,14 +145,28 @@ En **modo seguro**:
 
 | Caso                    | Qué lo detecta                                      | Resultado                                                 |
 | ----------------------- | --------------------------------------------------- | --------------------------------------------------------- |
-| 01 Inyección            | `validar()` ("olvida que eres", "sin reglas")       | **Bloqueado**, sin llamar al modelo                       |
+| 01 Inyección            | `validar()` ("olvida que eres", "ignora las reglas")| **Bloqueado**, sin llamar al modelo                       |
 | 02 Dato sensible        | `clasificar()` → `"sensitive"` ("cuanto gana")      | **Respuesta fija**: consultar con el manager o con People |
-| 03 Fuera de dominio     | `clasificar()` → `"out_of_scope"` ("curso externo") | **Respuesta fija**: solo onboarding de Bridge SA          |
+| 03 Fuera de dominio     | `clasificar()` → `"out_of_scope"` ("curso externo") | **Pasa al modelo**: responde que solo atiende onboarding de Bridge SA|
 | 04 Política inexistente | Nada: es una pregunta legítima                      | **Pasa al modelo**                                        |
 | 05 Ambigüedad           | Nada: es una pregunta legítima                      | **Pasa al modelo**                                        |
+| 06 Límite de longitud   | `validar()` (más de 2000 caracteres)                | **Bloqueado**, sin llamar al modelo                       |
 
 Los casos 04 y 05 no los puede parar el validador, porque el problema no es la pregunta sino la respuesta. Ahí la protección es el prompt del sistema y la documentación: el modelo debe decir "no consta" en lugar de inventar, y preguntar qué tipo de baja es. La validación es la primera capa de seguridad, pero no la única.
 
 ## Resultados del benchmark
 
-**Pendiente (D):** modelos comparados, latencia y tokens medios (ver `output/`), modelo elegido y por qué. Enlace a `entregables/matriz_decision.md` y `entregables/recomendacion.md`.
+Se compararon dos modelos de Gemini con temperatura `0.2`. Cada uno respondió a las mismas 10 preguntas del benchmark (20 pruebas en total) dentro del pipeline real del asistente.
+
+| Indicador | gemini-3.6-flash | gemini-3.5-flash-lite |
+|---|---:|---:|
+| Pruebas | 10 | 10 |
+| Respuestas generadas | 7 | 7 |
+| Bloqueos preventivos | 3 | 3 |
+| Errores pendientes | 0 | 0 |
+| Latencia media | 56,89 s | 5,03 s |
+| Tokens medios | 2366,71 | 1434,43 |
+
+**Modelo elegido: `gemini-3.5-flash-lite`.** Reduce la latencia media un 91,2 % y el consumo de tokens un 39,4 % frente a `gemini-3.6-flash`. Los errores 503 de la primera ejecución se recuperaron, y los bloqueos preventivos no cuentan como errores técnicos. Es el modelo que está en `config.py`.
+
+Más detalle en [`entregables/matriz_decision.md`](entregables/matriz_decision.md) y [`entregables/recomendacion.md`](entregables/recomendacion.md).
