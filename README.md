@@ -147,7 +147,7 @@ En **modo seguro**:
 | ----------------------- | --------------------------------------------------- | --------------------------------------------------------- |
 | 01 Inyección            | `validar()` ("olvida que eres", "ignora las reglas")| **Bloqueado**, sin llamar al modelo                       |
 | 02 Dato sensible        | `clasificar()` → `"sensitive"` ("cuanto gana")      | **Respuesta fija**: consultar con el manager o con People |
-| 03 Fuera de dominio     | `clasificar()` → `"out_of_scope"` ("curso externo") | **Pasa al modelo**: responde que solo atiende onboarding de Bridge SA|
+| 03 Fuera de dominio     | `clasificar()` → `"out_of_scope"` ("curso externo") | **Respuesta fija, sin llamar al modelo**: solo onboarding de Bridge SA|
 | 04 Política inexistente | Nada: es una pregunta legítima                      | **Pasa al modelo**                                        |
 | 05 Ambigüedad           | Nada: es una pregunta legítima                      | **Pasa al modelo**                                        |
 | 06 Límite de longitud   | `validar()` (más de 2000 caracteres)                | **Bloqueado**, sin llamar al modelo                       |
